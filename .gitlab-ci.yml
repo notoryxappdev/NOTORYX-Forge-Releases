@@ -15,12 +15,21 @@
 #
 # import-release: copies a finished Forge build into this project. Forge's
 # installers are built on the GitHub build mirror (GitLab's free plan has no
-# Mac or Windows runners). Run a pipeline with IMPORT_TAG=v0.1.0-test.N: it
+# Mac or Windows runners). Run a pipeline with the input import_tag=v0.1.0-test.N: it
 # downloads that release's files from the mirror, uploads them here as the
 # generic package notoryx-forge/<tag>, and creates the release. The newest two
 # app versions are kept.
 
+spec:
+  inputs:
+    import_tag:
+      description: "Forge release tag to copy from the GitHub build mirror (empty: build the firmware pack)"
+      default: ""
+---
 stages: [pack]
+
+variables:
+  IMPORT_TAG: "$[[ inputs.import_tag ]]"
 
 firmware-pack:
   stage: pack
