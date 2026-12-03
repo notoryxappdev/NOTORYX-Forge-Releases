@@ -27,7 +27,7 @@ All releases: [Releases](https://gitlab.com/notoryx1/notoryx-forge-releases/-/re
 | File | For |
 |---|---|
 | `NOTORYX-Forge_<version>_universal.dmg` | Mac (Intel and Apple Silicon). Unsigned: right-click the app and choose Open the first time |
-| `..._slim.dmg`, `..._slim.exe`, `..._slim.deb`, `..._slim.AppImage` | The same apps without firmware inside (about 4 to 15 MB). Forge downloads the firmware pack when you first update a radio |
+| `..._slim.dmg`, `..._slim.exe`, `..._slim.deb`, `..._slim.AppImage` | The same apps without firmware inside (4 to 13 MB; the AppImage is about 85 MB because it carries its own system libraries). Forge downloads the firmware pack when you first update a radio |
 | `NOTORYX-Forge_<version>_universal.app.zip` | The same Mac app without the disk image |
 | `NOTORYX-Forge_<version>_x64-setup.exe` | Windows 10 and 11. SmartScreen may warn because it isn't signed: choose More info, then Run anyway |
 | `NOTORYX-Forge_<version>_amd64.deb` / `.AppImage` | Linux on a PC |
