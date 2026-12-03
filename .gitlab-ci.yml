@@ -12,6 +12,13 @@
 #
 # Optional variable GITHUB_FIRMWARE_TOKEN: a read-only GitHub token, used only
 # to avoid GitHub API rate limits when reading upstream release lists.
+#
+# import-release: copies a finished Forge build into this project. Forge's
+# installers are built on the GitHub build mirror (GitLab's free plan has no
+# Mac or Windows runners). Run a pipeline with IMPORT_TAG=v0.1.0-test.N: it
+# downloads that release's files from the mirror, uploads them here as the
+# generic package notoryx-forge/<tag>, and creates the release. The newest two
+# app versions are kept.
 
 stages: [pack]
 
@@ -20,6 +27,8 @@ firmware-pack:
   image: python:3.12-slim
   timeout: 90m
   rules:
+    - if: '$IMPORT_TAG'
+      when: never
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
     - if: '$CI_PIPELINE_SOURCE == "web"'
     - if: '$CI_PIPELINE_SOURCE == "api"'
@@ -56,4 +65,41 @@ firmware-pack:
       curl -sS --header "JOB-TOKEN: $CI_JOB_TOKEN" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages?package_name=firmware-pack&package_type=generic&order_by=created_at&sort=desc&per_page=100" \
         | jq -r '.[3:][] | .id' | while read -r old; do
             curl -sS -X DELETE --header "JOB-TOKEN: $CI_JOB_TOKEN" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/$old" || echo "Couldn't delete old pack $old"
+          done
+
+import-release:
+  stage: pack
+  image: alpine:latest
+  timeout: 90m
+  rules:
+    - if: '$IMPORT_TAG && ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api")'
+  variables:
+    MIRROR: "SubpoenaMyCommits/NOTORYX-Forge"
+    PKG: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/notoryx-forge"
+  script:
+    - apk add --no-cache curl jq >/dev/null
+    - |
+      set -eu
+      curl -fsS "https://api.github.com/repos/$MIRROR/releases/tags/$IMPORT_TAG" > rel.json
+      jq -r '.assets[] | [.name, .browser_download_url] | @tsv' rel.json > assets.tsv
+      cat assets.tsv
+      test -s assets.tsv
+      : > links.jsonl
+      while IFS="$(printf '\t')" read -r name url; do
+        echo "Copying $name"
+        curl -fsSL -o "$name" "$url"
+        curl --fail -sS --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$name" "$PKG/$IMPORT_TAG/$name" >/dev/null
+        rm -f "$name"
+        jq -n --arg n "$name" --arg u "$PKG/$IMPORT_TAG/$name" '{name: $n, url: $u, link_type: (if ($n | test("dmg|exe|deb|AppImage|zip$")) then "package" else "other" end)}' >> links.jsonl
+      done < assets.tsv
+      jq -n --arg t "$IMPORT_TAG" --arg n "$(jq -r .name rel.json)" --arg d "$(jq -r .body rel.json)" --slurpfile l links.jsonl \
+        '{tag_name: $t, ref: "main", name: $n, description: $d, assets: {links: $l}}' \
+        | curl --fail -sS --header "JOB-TOKEN: $CI_JOB_TOKEN" --header "Content-Type: application/json" --data @- "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases" >/dev/null \
+        && echo "Release $IMPORT_TAG created." \
+        || echo "Release $IMPORT_TAG already exists; its files were updated in the package."
+    - |
+      # Keep the newest two app versions (storage on the free plan is limited).
+      curl -sS --header "JOB-TOKEN: $CI_JOB_TOKEN" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages?package_name=notoryx-forge&package_type=generic&order_by=created_at&sort=desc&per_page=100" \
+        | jq -r '.[2:][] | .id' | while read -r old; do
+            curl -sS -X DELETE --header "JOB-TOKEN: $CI_JOB_TOKEN" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/$old" || echo "Couldn't delete old version $old"
           done
