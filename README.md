@@ -6,15 +6,17 @@ Downloads for NOTORYX Forge, a desktop app for programming and flashing Meshtast
 
 - **Every change checked twice:** Forge reads every setting from the radio and saves a snapshot. Changed fields are highlighted with their old values, and nothing is written until you've reviewed a list of exactly what will change. Afterwards Forge reads the radio back and tells you whether it kept the new settings.
 - **Nothing gets lost:** hidden values such as the Wi-Fi password and the radio's private key go back untouched, and settings newer than Forge knows about survive the round trip.
-- **Firmware ready offline:** installers carry the official Meshtastic Beta and MeshCore release firmware for every supported board, with a checksum for every file. The same firmware pack is also published on its own.
-- **Several radios at once:** each USB radio gets its own connection, and team kits set up Tech1 to Tech5 with shared channels and new keys in one go.
-- **ESP32 flashing built in:** Update (keeps settings) or Full install over USB, with checksum, chip and flash-size checks before anything is written.
+- **Meshtastic and MeshCore:** every Meshtastic setting and channel; MeshCore companion, repeater and room-server settings, channels and keys. Over USB, Wi-Fi or Bluetooth.
+- **Firmware updates in a click:** when Meshtastic or MeshCore publish new firmware, a new Forge firmware pack is built here and Forge offers it. Each radio then updates with one click and keeps its settings, or use Update all for every plugged-in radio.
+- **Firmware ready offline:** installers carry the official Meshtastic Beta and MeshCore release firmware for every supported board, with a checksum for every file.
+- **Restore and copy:** put a radio back to any earlier snapshot, or copy one radio's settings to another, which keeps its own name and keys.
+- **Team kits:** set up Tech1, Tech2 and so on with shared channels, new keys and the same radio settings in one go.
 
 ## Latest
 
-**[0.1.0 test.3](https://github.com/TheLogsAreScreaming/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.3)** (2026-11-21, test build): MeshCore programming (companion, repeater and room-server settings, channels and keys), MeshCore team kits, and experimental Bluetooth.
+**[0.1.0 test.8](https://gitlab.com/notoryx1/notoryx-forge-releases/-/releases/v0.1.0-test.8)** (2026-12-03, test build): firmware updates are found again after the move to GitLab. If you have test.7, update to test.8: test.7 looks for new firmware at an address that no longer exists.
 
-Earlier: [0.1.0 test.2](https://github.com/TheLogsAreScreaming/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.2) (ESP32 flashing, team kits), [0.1.0 test.1](https://github.com/TheLogsAreScreaming/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.1).
+All releases: [Releases](https://gitlab.com/notoryx1/notoryx-forge-releases/-/releases).
 
 ## Which file
 
@@ -28,11 +30,13 @@ Earlier: [0.1.0 test.2](https://github.com/TheLogsAreScreaming/NOTORYX-Forge-Rel
 | `NOTORYX-Forge-firmware-pack.zip` | The firmware pack alone, to import into Forge from a USB stick (Firmware → Import pack) |
 | `SHA256SUMS` | Checksums for every file |
 
-Installers are large (about 600 MB to 1 GB) because the firmware for every board is inside.
+Installers are large (about 600 MB) because the firmware for every board is inside.
 
 On Linux and the Pi, add yourself to the `dialout` group once so Forge can open USB radios: `sudo usermod -aG dialout $USER`, then log out and back in.
 
 ## Firmware
+
+Firmware packs are published here as their own releases ("Firmware pack: …"), built automatically each time Meshtastic (Beta) or MeshCore publish new firmware. Forge reads `latest.json` from this project to offer them.
 
 Firmware files are unchanged copies of the official releases. Meshtastic firmware is GPL-3.0 and MeshCore firmware is MIT; each pack's `LICENSES/SOURCE.md` links the exact source code for those versions. NOTORYX Forge isn't made by or affiliated with Meshtastic or MeshCore. Meshtastic® is a registered trademark of Meshtastic LLC.
 
@@ -40,15 +44,16 @@ Firmware files are unchanged copies of the official releases. Meshtastic firmwar
 
 Early test builds. What has been checked on real hardware:
 
-- **Meshtastic T1000-E (firmware 2.7.26) over USB:** reading every setting, writing a change in one transaction, the radio restarting, and the read-back matching with nothing else changed. A team kit write (7 of 7 changes read back) and a full restore afterwards.
-- **Heltec V3 (ESP32-S3) over USB:** Full install and Update of Meshtastic 2.7.26 from the app, and firmware for a bigger board refused with nothing written.
-- **Heltec V3 with MeshCore companion 1.18.0 over USB:** reading every setting and channel, writing and reading back (also after the restart), a MeshCore team kit, and restoring the original settings exactly.
+- **Meshtastic over USB, Wi-Fi and Bluetooth:** reading every setting, writing a change, the radio restarting, and the read-back matching. Team kits and full restores.
+- **MeshCore companion over USB and Bluetooth:** reading every setting and channel, writing and reading back, team kits, restoring the original settings.
+- **Firmware:** Full install and Update on a Heltec V3 (ESP32-S3); a Meshtastic T1000-E switched to update mode by itself, took the update and came back with its settings in 14 seconds.
+- **Installers:** installed and opened on clean Windows, macOS, Ubuntu, Debian and Debian arm64 test machines.
 
-Not yet checked: Bluetooth pairing (experimental), MeshCore repeater and room-server firmware on a radio, Wi-Fi/TCP radios, UF2 flashing from the app, other ESP32 chips, and every platform's installer on real machines.
+Not yet checked: MeshCore boards switching to update mode by themselves, Bluetooth on Windows and Linux, MeshCore repeater and room-server firmware on a radio, and the installers on real desktop PCs and a real Raspberry Pi.
 
 ## Problems or ideas
 
-Open an issue on this repo.
+Open an issue on this project.
 
 ---
 🛠️ AI-assisted: built with Anthropic's Claude, directed and reviewed by [BaconDisk22](https://github.com/BaconDisk22). Checked by automated tests and CI; review before relying on it.
