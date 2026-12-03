@@ -10,11 +10,15 @@ Downloads for NOTORYX Forge, a desktop app for programming and flashing Meshtast
 - **Firmware updates in a click:** when Meshtastic or MeshCore publish new firmware, a new Forge firmware pack is built here and Forge offers it. Each radio then updates with one click and keeps its settings, or use Update all for every plugged-in radio.
 - **Firmware ready offline:** installers carry the official Meshtastic Beta and MeshCore release firmware for every supported board, with a checksum for every file.
 - **Restore and copy:** put a radio back to any earlier snapshot, or copy one radio's settings to another, which keeps its own name and keys.
-- **Team kits:** set up Tech1, Tech2 and so on with shared channels, new keys and the same radio settings in one go.
+- **Team kits:** set up Tech1, Tech2 and so on with shared channels, new keys and the same radio settings in one go. Save a kit locked with a passphrase to send it safely.
+- **Settings Doctor:** checks every radio as you edit and explains problems in plain words, with a one-click fix where there's a safe one.
+- **Fleet:** every radio you've read, plugged in or not, with notes on who has it and where, side by side comparison, a spreadsheet export and printable radio cards.
+- **Share safely:** channel links and QR codes for phones, and templates that leave out names, keys and passwords.
+- **Program over the mesh:** read and change a Meshtastic radio on a hill or a roof through the radio on your cable, encrypted to that radio alone.
 
 ## Latest
 
-**[0.1.0 test.8](https://gitlab.com/notoryx1/notoryx-forge-releases/-/releases/v0.1.0-test.8)** (2026-12-03, test build): firmware updates are found again after the move to GitLab. If you have test.7, update to test.8: test.7 looks for new firmware at an address that no longer exists.
+**[0.1.0 test.9](https://gitlab.com/notoryx1/notoryx-forge-releases/-/releases/v0.1.0-test.9)** (2026-12-03, test build): Settings Doctor, Fleet, channel QR codes, templates, locked kits, programming over the mesh, and slim installers. If you have test.7, update: test.7 looks for new firmware at an address that no longer exists.
 
 All releases: [Releases](https://gitlab.com/notoryx1/notoryx-forge-releases/-/releases).
 
@@ -23,6 +27,7 @@ All releases: [Releases](https://gitlab.com/notoryx1/notoryx-forge-releases/-/re
 | File | For |
 |---|---|
 | `NOTORYX-Forge_<version>_universal.dmg` | Mac (Intel and Apple Silicon). Unsigned: right-click the app and choose Open the first time |
+| `..._slim.dmg`, `..._slim.exe`, `..._slim.deb`, `..._slim.AppImage` | The same apps without firmware inside (about 4 to 15 MB). Forge downloads the firmware pack when you first update a radio |
 | `NOTORYX-Forge_<version>_universal.app.zip` | The same Mac app without the disk image |
 | `NOTORYX-Forge_<version>_x64-setup.exe` | Windows 10 and 11. SmartScreen may warn because it isn't signed: choose More info, then Run anyway |
 | `NOTORYX-Forge_<version>_amd64.deb` / `.AppImage` | Linux on a PC |
@@ -30,7 +35,7 @@ All releases: [Releases](https://gitlab.com/notoryx1/notoryx-forge-releases/-/re
 | `NOTORYX-Forge-firmware-pack.zip` | The firmware pack alone, to import into Forge from a USB stick (Firmware → Import pack) |
 | `SHA256SUMS` | Checksums for every file |
 
-Installers are large (about 600 MB) because the firmware for every board is inside.
+Full installers are large (about 600 MB) because the firmware for every board is inside, so they work with no internet at all. With internet, take a slim one.
 
 On Linux and the Pi, add yourself to the `dialout` group once so Forge can open USB radios: `sudo usermod -aG dialout $USER`, then log out and back in.
 
