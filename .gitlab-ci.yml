@@ -1,0 +1,59 @@
+# Builds a new NOTORYX Forge firmware pack whenever Meshtastic (Beta) or
+# MeshCore publish new firmware, and updates latest.json, which Forge reads
+# (when online) to offer new firmware.
+#
+# Runs from a pipeline schedule (CI/CD > Schedules, daily) or by hand
+# (Build > Pipelines > Run pipeline; set FORCE=1 to rebuild anyway).
+#
+# Published as generic packages in this project (public, no login needed):
+#   firmware-pack/<pack id>/NOTORYX-Forge-firmware-pack.zip
+#   firmware/latest/latest.json      (the newest upload is what downloads get)
+# plus a release named "Firmware pack: ...". Only the newest 3 packs are kept.
+#
+# Optional variable GITHUB_FIRMWARE_TOKEN: a read-only GitHub token, used only
+# to avoid GitHub API rate limits when reading upstream release lists.
+
+stages: [pack]
+
+firmware-pack:
+  stage: pack
+  image: python:3.12-slim
+  timeout: 90m
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "api"'
+  variables:
+    PKG: "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic"
+  script:
+    - apt-get update -qq && apt-get install -y -qq curl jq >/dev/null
+    - if [ -n "${GITHUB_FIRMWARE_TOKEN:-}" ]; then export GITHUB_TOKEN="$GITHUB_FIRMWARE_TOKEN"; fi
+    - python3 -I tools/firmware_watch.py check | tee check.env
+    - |
+      if ! grep -q 'changed=true' check.env && [ "${FORCE:-}" != "1" ]; then
+        echo "Nothing new upstream."
+        exit 0
+      fi
+    - python3 -I tools/build_firmware_pack.py --out pack --zip NOTORYX-Forge-firmware-pack.zip
+    - |
+      set -eu
+      id=$(jq -r .id pack/manifest.json)
+      mt=$(jq -r '.systems[] | select(.system=="meshtastic") | .version' pack/manifest.json)
+      mc=$(jq -r '.systems[] | select(.system=="meshcore") | .version' pack/manifest.json)
+      url="$PKG/firmware-pack/$id/NOTORYX-Forge-firmware-pack.zip"
+      curl --fail -sS --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file NOTORYX-Forge-firmware-pack.zip "$url"
+      python3 -I tools/firmware_watch.py latest pack NOTORYX-Forge-firmware-pack.zip "$url" > latest.json
+      cat latest.json
+      curl --fail -sS --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file latest.json "$PKG/firmware/latest/latest.json"
+      tag="firmware-$id"
+      notes="Firmware pack for NOTORYX Forge: Meshtastic ${mt} (Beta) and MeshCore ${mc}, unchanged copies of the official releases with a checksum for every file. Forge offers this pack by itself when it's online; to use it offline, download the zip and choose Firmware > Import pack. The pack's LICENSES/SOURCE.md links the exact firmware source. NOTORYX Forge isn't made by or affiliated with Meshtastic or MeshCore. Meshtastic® is a registered trademark of Meshtastic LLC."
+      jq -n --arg n "Firmware pack: Meshtastic ${mt}, MeshCore ${mc}" --arg t "$tag" --arg d "$notes" --arg u "$url" \
+        '{name: $n, tag_name: $t, ref: "main", description: $d, assets: {links: [{name: "NOTORYX-Forge-firmware-pack.zip", url: $u, link_type: "package"}]}}' \
+        | curl --fail -sS --header "JOB-TOKEN: $CI_JOB_TOKEN" --header "Content-Type: application/json" --data @- "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases" >/dev/null \
+        || echo "Release $tag already exists; files updated."
+    - |
+      # Keep the newest three packs (storage on the free plan is limited).
+      curl -sS --header "JOB-TOKEN: $CI_JOB_TOKEN" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages?package_name=firmware-pack&package_type=generic&order_by=created_at&sort=desc&per_page=100" \
+        | jq -r '.[3:][] | .id' | while read -r old; do
+            curl -sS -X DELETE --header "JOB-TOKEN: $CI_JOB_TOKEN" "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/$old" || echo "Couldn't delete old pack $old"
+          done
