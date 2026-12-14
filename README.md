@@ -14,11 +14,11 @@ Downloads for NOTORYX Forge, a desktop app for programming and flashing Meshtast
 - **Settings Doctor:** checks every radio as you edit and explains problems in plain words, with a one-click fix where there's a safe one.
 - **Fleet:** every radio you've read, plugged in or not, with notes on who has it and where, side by side comparison, a spreadsheet export and printable radio cards.
 - **Share safely:** channel links and QR codes for phones, and templates that leave out names, keys and passwords.
-- **Program over the mesh:** read and change a Meshtastic radio on a hill or a roof through the radio on your cable, encrypted to that radio alone.
+- **Program over the mesh:** read and change a Meshtastic radio, or a MeshCore repeater or room server, on a hill or a roof through the radio on your cable, encrypted to that radio alone.
 
 ## Latest
 
-**[0.1.0 test.9](https://gitlab.com/notoryx1/notoryx-forge-releases/-/releases/v0.1.0-test.9)** (2026-12-03, test build): Settings Doctor, Fleet, channel QR codes, templates, locked kits, programming over the mesh, and slim installers. If you have test.7, update: test.7 looks for new firmware at an address that no longer exists.
+**[0.1.0 test.11](https://gitlab.com/notoryx1/notoryx-forge-releases/-/releases/v0.1.0-test.11)** (2026-12-14, test build): program MeshCore repeaters and room servers over the mesh with their admin password. If you have test.7, update: test.7 looks for new firmware at an address that no longer exists.
 
 All releases: [Releases](https://gitlab.com/notoryx1/notoryx-forge-releases/-/releases).
 
@@ -54,7 +54,7 @@ Early test builds. What has been checked on real hardware:
 - **Firmware:** Full install and Update on a Heltec V3 (ESP32-S3); a Meshtastic T1000-E switched to update mode by itself, took the update and came back with its settings in 14 seconds.
 - **Installers:** installed and opened on clean Windows, macOS, Ubuntu, Debian and Debian arm64 test machines.
 
-Not yet checked: MeshCore boards switching to update mode by themselves, Bluetooth on Windows and Linux, MeshCore repeater and room-server firmware on a radio, and the installers on real desktop PCs and a real Raspberry Pi.
+Not yet checked: programming over the mesh (Meshtastic or MeshCore), MeshCore boards switching to update mode by themselves, Bluetooth on Windows and Linux, MeshCore repeater and room-server firmware on a radio, and the installers on real desktop PCs and a real Raspberry Pi.
 
 ## Problems or ideas
 
