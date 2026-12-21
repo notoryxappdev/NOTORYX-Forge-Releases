@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import build_firmware_pack as b  # noqa: E402
 
 LATEST = Path("firmware/latest.json")
-REPO = "TheLogsAreScreaming/NOTORYX-Forge-Releases"
+REPO = "notoryxappdev/NOTORYX-Forge-Releases"
 
 
 def upstream() -> dict[str, str]:

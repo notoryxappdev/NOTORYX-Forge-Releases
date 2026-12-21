@@ -29,9 +29,9 @@ From the built-in demo radio with example data.
 
 ## Latest
 
-**[0.1.0 test.7](https://github.com/TheLogsAreScreaming/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.7)** (2026-11-25, test build): one-click firmware updates for every supported board (new firmware offered automatically), restore from snapshots, and copying a radio's settings to another.
+**[0.1.0 test.11](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.11)** (test build): MeshCore repeaters and room servers can be programmed over the mesh.
 
-Earlier: [0.1.0 test.6](https://github.com/TheLogsAreScreaming/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.6) (MeshCore Bluetooth), [0.1.0 test.5](https://github.com/TheLogsAreScreaming/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.5) (Meshtastic Bluetooth), [0.1.0 test.4](https://github.com/TheLogsAreScreaming/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.4) (BLACKOUT look and icon), [0.1.0 test.3](https://github.com/TheLogsAreScreaming/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.3) (MeshCore programming, experimental Bluetooth), [0.1.0 test.2](https://github.com/TheLogsAreScreaming/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.2) (ESP32 flashing, team kits), [0.1.0 test.1](https://github.com/TheLogsAreScreaming/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.1).
+Earlier: [0.1.0 test.10](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.10) (MeshCore 1.19.0 firmware, more boards), [0.1.0 test.7](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.7) (one-click firmware updates, restore from snapshots), [0.1.0 test.6](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.6) (MeshCore Bluetooth), [0.1.0 test.5](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.5) (Meshtastic Bluetooth), [0.1.0 test.4](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.4) (BLACKOUT look and icon), [0.1.0 test.3](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.3) (MeshCore programming, experimental Bluetooth).
 
 ## Which file
 
