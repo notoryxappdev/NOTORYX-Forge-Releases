@@ -29,9 +29,9 @@ From the built-in demo radio with example data.
 
 ## Latest
 
-**[0.1.0 test.11](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.11)** (test build): MeshCore repeaters and room servers can be programmed over the mesh.
+**[0.1.0 test.12](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.12)** (test build): an offline web flasher for ESP32 boards, a region reminder, help when a radio isn't found, and downloads and firmware updates from GitHub.
 
-Earlier: [0.1.0 test.10](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.10) (MeshCore 1.19.0 firmware, more boards), [0.1.0 test.7](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.7) (one-click firmware updates, restore from snapshots), [0.1.0 test.6](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.6) (MeshCore Bluetooth), [0.1.0 test.5](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.5) (Meshtastic Bluetooth), [0.1.0 test.4](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.4) (BLACKOUT look and icon), [0.1.0 test.3](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.3) (MeshCore programming, experimental Bluetooth).
+Earlier: [0.1.0 test.11](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.11) (MeshCore repeaters and room servers programmed over the mesh), [0.1.0 test.10](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.10) (MeshCore 1.19.0 firmware, more boards), [0.1.0 test.7](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.7) (one-click firmware updates, restore from snapshots), [0.1.0 test.6](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.6) (MeshCore Bluetooth), [0.1.0 test.5](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.5) (Meshtastic Bluetooth), [0.1.0 test.4](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.4) (BLACKOUT look and icon), [0.1.0 test.3](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.3) (MeshCore programming, experimental Bluetooth).
 
 ## Which file
 
@@ -42,6 +42,7 @@ Earlier: [0.1.0 test.10](https://github.com/notoryxappdev/NOTORYX-Forge-Releases
 | `NOTORYX-Forge_<version>_x64-setup.exe` | Windows 10 and 11. SmartScreen may warn because it isn't signed: choose More info, then Run anyway |
 | `NOTORYX-Forge_<version>_amd64.deb` / `.AppImage` | Linux on a PC |
 | `NOTORYX-Forge_<version>_arm64.deb` | Raspberry Pi 4 or 5 with 64-bit Raspberry Pi OS (Bookworm) |
+| `NOTORYX-Forge_<version>_offline-flasher.html` | Offline web flasher for ESP32 boards: open it in Chrome or Edge. Not yet tested on a real board |
 | `NOTORYX-Forge-firmware-pack.zip` | The firmware pack alone, to import into Forge from a USB stick (Firmware → Import pack) |
 | `SHA256SUMS` | Checksums for every file |
 
@@ -50,6 +51,8 @@ Installers are large (about 600 MB to 1 GB) because the firmware for every board
 On Linux and the Pi, add yourself to the `dialout` group once so Forge can open USB radios: `sudo usermod -aG dialout $USER`, then log out and back in.
 
 ## Firmware
+
+Forge test.12 and newer look for new firmware here; test.11 and older look in the old place and won't find new packs, so update Forge.
 
 Firmware packs are published here as separate releases named "Firmware pack: …", built automatically each time Meshtastic (Beta) or MeshCore publish new firmware. `firmware/latest.json` describes the newest one; Forge reads it to offer updates.
 
