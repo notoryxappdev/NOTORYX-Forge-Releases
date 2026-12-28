@@ -1,0 +1,310 @@
+name: Release build
+# Builds NOTORYX Forge installers for Mac, Windows, Linux and Raspberry Pi and
+# publishes them here. The source comes from notoryxappdev/NOTORYX-Forge at the
+# ref you give. No secret is needed while that repo is public. If it is ever
+# private, add a FORGE_TOKEN secret here: a GitHub token that can only read it.
+#
+# Run it from the Actions tab (or gh workflow run). With a tag such as
+# v0.1.0-test.14 it publishes a prerelease on this repo: installers, offline
+# web flasher, firmware pack and SHA256SUMS, with the notes from
+# docs/release-notes/<tag>.md in the source. Without a tag it only builds.
+#
+# Releases ship slim installers (the app without firmware, a few MB) plus the
+# firmware pack once. Tick with_firmware to also get full offline installers,
+# each of which carries its own ~600 MB copy of the firmware.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch or tag of NOTORYX-Forge to build"
+        required: true
+        default: main
+      tag:
+        description: "Release tag to publish, for example v0.1.0-test.14 (empty = build only)"
+        required: false
+        default: ""
+      with_firmware:
+        description: "Also build full installers with the firmware pack inside (~600 MB each)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+env:
+  REF: ${{ inputs.ref }}
+  TAG: ${{ inputs.tag }}
+jobs:
+  firmware:
+    # For the firmware pack a release publishes, or for full installers.
+    if: inputs.with_firmware || inputs.tag != ''
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: forge
+    steps:
+      - name: Get the source
+        working-directory: .
+        shell: bash
+        env:
+          FORGE_TOKEN: ${{ secrets.FORGE_TOKEN }}
+          REF: ${{ inputs.ref }}
+        run: |
+          url="https://github.com/notoryxappdev/NOTORYX-Forge.git"
+          if [ -n "$FORGE_TOKEN" ]; then url="https://x-access-token:${FORGE_TOKEN}@${url#https://}"; fi
+          GIT_TERMINAL_PROMPT=0 git clone --quiet --depth 1 --branch "$REF" "$url" forge
+          git -C forge log -1 --format='Building notoryx-forge %h: %s'
+      - name: Build the firmware pack from the official releases
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 -I tools/build_firmware_pack.py --out firmware-pack --zip NOTORYX-Forge-firmware-pack.zip
+      - name: Checksum
+        run: sha256sum NOTORYX-Forge-firmware-pack.zip > NOTORYX-Forge-firmware-pack.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-pack
+          path: |
+            forge/NOTORYX-Forge-firmware-pack.zip
+            forge/NOTORYX-Forge-firmware-pack.zip.sha256
+          retention-days: 5
+          compression-level: 0
+
+  # The offline web flasher: one HTML file, the same for every platform.
+  # Sources from before it existed have no build:flasher script; skip those.
+  flasher:
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: forge
+    steps:
+      - name: Get the source
+        working-directory: .
+        shell: bash
+        env:
+          FORGE_TOKEN: ${{ secrets.FORGE_TOKEN }}
+          REF: ${{ inputs.ref }}
+        run: |
+          url="https://github.com/notoryxappdev/NOTORYX-Forge.git"
+          if [ -n "$FORGE_TOKEN" ]; then url="https://x-access-token:${FORGE_TOKEN}@${url#https://}"; fi
+          GIT_TERMINAL_PROMPT=0 git clone --quiet --depth 1 --branch "$REF" "$url" forge
+          git -C forge log -1 --format='Building notoryx-forge %h: %s'
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: forge/package-lock.json }
+      - run: npm ci
+      - run: npm run build:flasher --if-present
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-flasher
+          path: forge/dist-flasher/NOTORYX-Forge-offline-flasher.html
+          if-no-files-found: warn
+          retention-days: 5
+
+  app:
+    needs: firmware
+    if: ${{ !failure() && !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos-universal
+            os: macos-15-intel  # Apple Silicon queue kept timing out; Intel builds the same universal app
+            args: --target universal-apple-darwin --bundles app,dmg
+          - name: windows-x64
+            os: windows-latest
+            args: --bundles nsis
+          - name: linux-x64
+            os: ubuntu-22.04
+            args: --bundles deb,appimage
+          - name: raspberry-pi-arm64
+            os: ubuntu-22.04-arm
+            args: --bundles deb
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: forge
+    steps:
+      - name: Get the source
+        working-directory: .
+        shell: bash
+        env:
+          FORGE_TOKEN: ${{ secrets.FORGE_TOKEN }}
+          REF: ${{ inputs.ref }}
+        run: |
+          url="https://github.com/notoryxappdev/NOTORYX-Forge.git"
+          if [ -n "$FORGE_TOKEN" ]; then url="https://x-access-token:${FORGE_TOKEN}@${url#https://}"; fi
+          GIT_TERMINAL_PROMPT=0 git clone --quiet --depth 1 --branch "$REF" "$url" forge
+          git -C forge log -1 --format='Building notoryx-forge %h: %s'
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libudev-dev libdbus-1-dev pkg-config xdg-utils
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: forge/package-lock.json }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.name == 'macos-universal' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: forge/src-tauri
+          key: ${{ matrix.name }}
+      - run: npm ci
+      - name: Unpack the firmware pack into the app
+        if: inputs.with_firmware
+        uses: actions/download-artifact@v4
+        with: { name: firmware-pack, path: forge/pack }
+      - if: inputs.with_firmware
+        shell: bash
+        run: |
+          echo 'FULL=1' >> "$GITHUB_ENV"
+          python3 -c "import zipfile; zipfile.ZipFile('pack/NOTORYX-Forge-firmware-pack.zip').extractall('src-tauri')"
+          ls src-tauri/firmware | head
+          echo 'TAURI_EXTRA={"bundle":{"resources":{"firmware/":"firmware/"}}}' >> "$GITHUB_ENV"
+      # Signing switches on by itself once the secrets in docs/SIGNING.md are set.
+      # Without them, builds are unsigned exactly as before.
+      - name: Mac signing and notarizing (when set up)
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$APPLE_CERTIFICATE" ] || [ -z "$APPLE_SIGNING_IDENTITY" ]; then echo "Not set up: the Mac app stays unsigned."; exit 0; fi
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            echo "$v=${!v}" >> "$GITHUB_ENV"
+          done
+          echo "The Mac app will be signed with a Developer ID and notarized."
+      - name: Windows signing (when set up)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          TS_ENDPOINT: ${{ vars.TRUSTED_SIGNING_ENDPOINT }}
+          TS_ACCOUNT: ${{ vars.TRUSTED_SIGNING_ACCOUNT }}
+          TS_PROFILE: ${{ vars.TRUSTED_SIGNING_PROFILE }}
+        run: |
+          if [ -z "$AZURE_CLIENT_ID" ] || [ -z "$TS_ACCOUNT" ]; then echo "Not set up: the Windows installer stays unsigned."; exit 0; fi
+          cargo install artifact-signing-cli --locked --version 0.12.0
+          for v in AZURE_CLIENT_ID AZURE_CLIENT_SECRET AZURE_TENANT_ID; do echo "$v=${!v}" >> "$GITHUB_ENV"; done
+          python3 - <<'PY'
+          import json, os
+          extra = json.loads(os.environ.get("TAURI_EXTRA") or "{}")
+          cmd = f'artifact-signing-cli -e {os.environ["TS_ENDPOINT"]} -a {os.environ["TS_ACCOUNT"]} -c {os.environ["TS_PROFILE"]} -d "NOTORYX Forge" %1'
+          extra.setdefault("bundle", {}).setdefault("windows", {})["signCommand"] = cmd
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write("TAURI_EXTRA=" + json.dumps(extra) + "\n")
+          PY
+          echo "The Windows installer will be signed with Azure Artifact Signing."
+      - name: Build
+        shell: bash
+        run: |
+          if [ -n "$TAURI_EXTRA" ]; then npx tauri build ${{ matrix.args }} --config "$TAURI_EXTRA"; else npx tauri build ${{ matrix.args }}; fi
+      - name: Collect installers
+        shell: bash
+        run: |
+          mkdir -p out
+          if [ "$FULL" != "1" ]; then
+            # No firmware inside: this build is the slim one.
+            find src-tauri/target -path '*/bundle/*' \( -name '*.dmg' -o -name '*.exe' -o -name '*.deb' -o -name '*.AppImage' \) | while read -r f; do
+              cp "$f" "out/SLIM__$(basename "$f")"
+            done
+            ls -la out
+            exit 0
+          fi
+          find src-tauri/target -path '*/bundle/*' \( -name '*.dmg' -o -name '*.exe' -o -name '*.deb' -o -name '*.AppImage' \) -exec cp {} out/ \;
+          if [ -d "src-tauri/target/universal-apple-darwin/release/bundle/macos" ]; then
+            (cd src-tauri/target/universal-apple-darwin/release/bundle/macos && ditto -c -k --keepParent "NOTORYX Forge.app" "$GITHUB_WORKSPACE/forge/out/NOTORYX-Forge-macos-universal.app.zip")
+          fi
+          ls -la out
+      # Slim installers: the same app without the firmware inside (tens of MB
+      # instead of hundreds). Forge downloads the newest firmware pack on first
+      # start, or you import one from a USB stick.
+      - name: Build slim installers
+        if: env.FULL == '1'
+        shell: bash
+        run: |
+          slim=$(python3 -c "import json,os; e=json.loads(os.environ['TAURI_EXTRA']); e.get('bundle',{}).pop('resources',None); print(json.dumps(e))")
+          find src-tauri/target -path '*/bundle/*' \( -name '*.dmg' -o -name '*.exe' -o -name '*.deb' -o -name '*.AppImage' \) -delete
+          npx tauri build ${{ matrix.args }} --config "$slim"
+          find src-tauri/target -path '*/bundle/*' \( -name '*.dmg' -o -name '*.exe' -o -name '*.deb' -o -name '*.AppImage' \) | while read -r f; do
+            cp "$f" "out/SLIM__$(basename "$f")"
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: forge/out/*
+          retention-days: 5
+          compression-level: 0
+
+  publish:
+    # With a tag only: name every installer NOTORYX-Forge_<version>_<platform>,
+    # add SHA256SUMS, and publish them on this repo.
+    if: ${{ inputs.tag != '' && !failure() && !cancelled() }}
+    needs: [firmware, flasher, app]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: forge
+    steps:
+      - name: Get the source
+        working-directory: .
+        shell: bash
+        env:
+          FORGE_TOKEN: ${{ secrets.FORGE_TOKEN }}
+          REF: ${{ inputs.ref }}
+        run: |
+          url="https://github.com/notoryxappdev/NOTORYX-Forge.git"
+          if [ -n "$FORGE_TOKEN" ]; then url="https://x-access-token:${FORGE_TOKEN}@${url#https://}"; fi
+          GIT_TERMINAL_PROMPT=0 git clone --quiet --depth 1 --branch "$REF" "$url" forge
+          git -C forge log -1 --format='Building notoryx-forge %h: %s'
+      - uses: actions/download-artifact@v4
+        with: { path: forge/dl }
+      - name: Name and checksum the files
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${TAG}"
+          case "$tag" in v*) ;; *) echo "::error::Tag must start with v"; exit 1 ;; esac
+          ver="${tag#v}"
+          mkdir -p rel
+          find dl -type f ! -name '*.sha256' | while read -r f; do
+            base="$(basename "$f")"
+            case "$base" in
+              NOTORYX-Forge-macos-universal.app.zip) new="NOTORYX-Forge_${ver}_universal.app.zip" ;;
+              NOTORYX-Forge-firmware-pack.zip) new="$base" ;;
+              NOTORYX-Forge-offline-flasher.html) new="NOTORYX-Forge_${ver}_offline-flasher.html" ;;
+              SLIM__*) new="$(echo "${base#SLIM__}" | sed -E 's/^NOTORYX Forge_/NOTORYX-Forge_/; s/\.(dmg|exe|deb|AppImage)$/_slim.\1/')" ;;
+              *) new="$(echo "$base" | sed 's/^NOTORYX Forge_/NOTORYX-Forge_/')" ;;
+            esac
+            cp "$f" "rel/$new"
+          done
+          # Every full installer carries the offline firmware (85 MB to 600 MB). A small
+          # one means the firmware step was skipped: stop instead of publishing it.
+          shopt -s nullglob
+          for f in rel/*.dmg rel/*.exe rel/*.deb rel/*.AppImage rel/*.app.zip; do
+            case "$f" in *_slim.*) continue ;; esac
+            size=$(stat -c %s "$f")
+            if [ "$size" -lt 40000000 ]; then echo "::error::$f is only $size bytes: the firmware pack is missing"; exit 1; fi
+          done
+          (cd rel && sha256sum NOTORYX-Forge* > SHA256SUMS && cat SHA256SUMS && ls -la)
+      - name: Publish the prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          notes="docs/release-notes/${TAG}.md"
+          if [ -f "$notes" ]; then arg=(--notes-file "$notes"); else arg=(--notes "NOTORYX Forge ${TAG}"); fi
+          # A re-run after one platform failed adds its files to the release that
+          # the first run made, and replaces SHA256SUMS with the complete one.
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" rel/* -R "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" rel/* -R "$GITHUB_REPOSITORY" \
+              --prerelease --title "NOTORYX Forge ${TAG#v}" "${arg[@]}"
+          fi
