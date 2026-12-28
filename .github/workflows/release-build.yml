@@ -27,6 +27,11 @@ on:
         description: "Also build full installers with the firmware pack inside (~600 MB each)"
         type: boolean
         default: false
+      mac_runner:
+        description: "Machine for the Mac build. Both make the same universal app; try the other if one stays queued"
+        type: choice
+        options: [macos-15, macos-15-intel]
+        default: macos-15
 permissions:
   contents: read
 env:
@@ -67,6 +72,19 @@ jobs:
           retention-days: 5
           compression-level: 0
 
+      - name: Find the release notes
+        if: inputs.tag != ''
+        shell: bash
+        run: |
+          mkdir notes
+          if [ -f "docs/release-notes/${TAG}.md" ]; then cp "docs/release-notes/${TAG}.md" notes/notes.md; else echo "NOTORYX Forge ${TAG}" > notes/notes.md; fi
+      - if: inputs.tag != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: forge/notes/notes.md
+          retention-days: 5
+
   # The offline web flasher: one HTML file, the same for every platform.
   # Sources from before it existed have no build:flasher script; skip those.
   flasher:
@@ -105,7 +123,7 @@ jobs:
       matrix:
         include:
           - name: macos-universal
-            os: macos-15-intel  # Apple Silicon queue kept timing out; Intel builds the same universal app
+            os: ${{ inputs.mac_runner }}
             args: --target universal-apple-darwin --bundles app,dmg
           - name: windows-x64
             os: windows-latest
@@ -252,17 +270,6 @@ jobs:
       run:
         working-directory: forge
     steps:
-      - name: Get the source
-        working-directory: .
-        shell: bash
-        env:
-          FORGE_TOKEN: ${{ secrets.FORGE_TOKEN }}
-          REF: ${{ inputs.ref }}
-        run: |
-          url="https://github.com/notoryxappdev/NOTORYX-Forge.git"
-          if [ -n "$FORGE_TOKEN" ]; then url="https://x-access-token:${FORGE_TOKEN}@${url#https://}"; fi
-          GIT_TERMINAL_PROMPT=0 git clone --quiet --depth 1 --branch "$REF" "$url" forge
-          git -C forge log -1 --format='Building notoryx-forge %h: %s'
       - uses: actions/download-artifact@v4
         with: { path: forge/dl }
       - name: Name and checksum the files
@@ -273,7 +280,7 @@ jobs:
           case "$tag" in v*) ;; *) echo "::error::Tag must start with v"; exit 1 ;; esac
           ver="${tag#v}"
           mkdir -p rel
-          find dl -type f ! -name '*.sha256' | while read -r f; do
+          find dl -type f ! -name '*.sha256' ! -path 'dl/release-notes/*' | while read -r f; do
             base="$(basename "$f")"
             case "$base" in
               NOTORYX-Forge-macos-universal.app.zip) new="NOTORYX-Forge_${ver}_universal.app.zip" ;;
@@ -298,13 +305,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          notes="docs/release-notes/${TAG}.md"
-          if [ -f "$notes" ]; then arg=(--notes-file "$notes"); else arg=(--notes "NOTORYX Forge ${TAG}"); fi
           # A re-run after one platform failed adds its files to the release that
           # the first run made, and replaces SHA256SUMS with the complete one.
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" rel/* -R "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$TAG" rel/* -R "$GITHUB_REPOSITORY" \
-              --prerelease --title "NOTORYX Forge ${TAG#v}" "${arg[@]}"
+              --prerelease --title "NOTORYX Forge ${TAG#v}" --notes-file dl/release-notes/notes.md
           fi
