@@ -77,4 +77,4 @@ Not yet checked: Bluetooth on Windows and Linux, MeshCore repeater and room-serv
 Open an issue on this repo.
 
 ---
-🛠️ AI-assisted: built with Anthropic's Claude, directed and reviewed by [BaconDisk22](https://github.com/BaconDisk22). Checked by automated tests and CI; review before relying on it.
+🛠️ AI-assisted: built with Anthropic's Claude, directed and reviewed by a human maintainer. Checked by automated tests and CI; review before relying on it.
