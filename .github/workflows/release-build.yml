@@ -260,8 +260,10 @@ jobs:
 
   publish:
     # With a tag only: name every installer NOTORYX-Forge_<version>_<platform>,
-    # add SHA256SUMS, and publish them on this repo.
-    if: ${{ inputs.tag != '' && !failure() && !cancelled() }}
+    # add SHA256SUMS, and publish them on this repo. Every platform must have
+    # succeeded: a job that never got a machine counts as cancelled, not failed,
+    # so each result is checked by name. Re-run the failed jobs to finish a release.
+    if: ${{ !cancelled() && inputs.tag != '' && needs.firmware.result == 'success' && needs.flasher.result == 'success' && needs.app.result == 'success' }}
     needs: [firmware, flasher, app]
     runs-on: ubuntu-22.04
     permissions:
@@ -274,6 +276,8 @@ jobs:
         with: { path: forge/dl }
       - name: Name and checksum the files
         shell: bash
+        env:
+          WITH_FIRMWARE: ${{ inputs.with_firmware }}
         run: |
           set -euo pipefail
           tag="${TAG}"
@@ -299,14 +303,22 @@ jobs:
             size=$(stat -c %s "$f")
             if [ "$size" -lt 40000000 ]; then echo "::error::$f is only $size bytes: the firmware pack is missing"; exit 1; fi
           done
+          # Every file a release needs must be here, or nothing is published.
+          need="NOTORYX-Forge-firmware-pack.zip"
+          for x in offline-flasher.html universal_slim.dmg x64-setup_slim.exe amd64_slim.deb amd64_slim.AppImage arm64_slim.deb; do need="$need NOTORYX-Forge_${ver}_$x"; done
+          if [ "$WITH_FIRMWARE" = "true" ]; then
+            for x in universal.dmg universal.app.zip x64-setup.exe amd64.deb amd64.AppImage arm64.deb; do need="$need NOTORYX-Forge_${ver}_$x"; done
+          fi
+          missing=0
+          for f in $need; do [ -s "rel/$f" ] || { echo "::error::$f is missing"; missing=1; }; done
+          if [ "$missing" = 1 ]; then echo "Nothing was published."; exit 1; fi
           (cd rel && sha256sum NOTORYX-Forge* > SHA256SUMS && cat SHA256SUMS && ls -la)
       - name: Publish the prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          # A re-run after one platform failed adds its files to the release that
-          # the first run made, and replaces SHA256SUMS with the complete one.
+          # Building a tag again replaces the files on its release.
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" rel/* -R "$GITHUB_REPOSITORY" --clobber
           else
