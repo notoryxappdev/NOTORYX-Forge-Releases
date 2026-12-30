@@ -9,6 +9,10 @@ name: Release build
 # web flasher, firmware pack and SHA256SUMS, with the notes from
 # docs/release-notes/<tag>.md in the source. Without a tag it only builds.
 #
+# GitHub sometimes has no Mac machine free. With mac_runner "none", every other
+# platform is built and put in a DRAFT release, which only maintainers can see.
+# Add the Mac files and their lines in SHA256SUMS, then publish the draft.
+#
 # Releases ship slim installers (the app without firmware, a few MB) plus the
 # firmware pack once. Tick with_firmware to also get full offline installers,
 # each of which carries its own ~600 MB copy of the firmware.
@@ -28,9 +32,9 @@ on:
         type: boolean
         default: false
       mac_runner:
-        description: "Machine for the Mac build. Both make the same universal app; try the other if one stays queued"
+        description: "Machine for the Mac build. Both make the same universal app; try the other if one stays queued. none = the Mac files are built elsewhere: everything else goes into a draft release"
         type: choice
-        options: [macos-15, macos-15-intel]
+        options: [macos-15, macos-15-intel, none]
         default: macos-15
 permissions:
   contents: read
@@ -121,19 +125,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: macos-universal
-            os: ${{ inputs.mac_runner }}
-            args: --target universal-apple-darwin --bundles app,dmg
-          - name: windows-x64
-            os: windows-latest
-            args: --bundles nsis
-          - name: linux-x64
-            os: ubuntu-22.04
-            args: --bundles deb,appimage
-          - name: raspberry-pi-arm64
-            os: ubuntu-22.04-arm
-            args: --bundles deb
+        # The Mac entry is left out when mac_runner is "none".
+        include: >-
+          ${{ fromJSON(format('[{0}{1}]',
+          inputs.mac_runner != 'none' && format('{{"name":"macos-universal","os":"{0}","args":"--target universal-apple-darwin --bundles app,dmg"}},', inputs.mac_runner) || '',
+          '{"name":"windows-x64","os":"windows-latest","args":"--bundles nsis"},{"name":"linux-x64","os":"ubuntu-22.04","args":"--bundles deb,appimage"},{"name":"raspberry-pi-arm64","os":"ubuntu-22.04-arm","args":"--bundles deb"}')) }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -278,6 +274,7 @@ jobs:
         shell: bash
         env:
           WITH_FIRMWARE: ${{ inputs.with_firmware }}
+          MAC: ${{ inputs.mac_runner }}
         run: |
           set -euo pipefail
           tag="${TAG}"
@@ -305,9 +302,11 @@ jobs:
           done
           # Every file a release needs must be here, or nothing is published.
           need="NOTORYX-Forge-firmware-pack.zip"
-          for x in offline-flasher.html universal_slim.dmg x64-setup_slim.exe amd64_slim.deb amd64_slim.AppImage arm64_slim.deb; do need="$need NOTORYX-Forge_${ver}_$x"; done
+          if [ "$MAC" != "none" ]; then need="$need NOTORYX-Forge_${ver}_universal_slim.dmg"; fi
+          for x in offline-flasher.html x64-setup_slim.exe amd64_slim.deb amd64_slim.AppImage arm64_slim.deb; do need="$need NOTORYX-Forge_${ver}_$x"; done
           if [ "$WITH_FIRMWARE" = "true" ]; then
-            for x in universal.dmg universal.app.zip x64-setup.exe amd64.deb amd64.AppImage arm64.deb; do need="$need NOTORYX-Forge_${ver}_$x"; done
+            if [ "$MAC" != "none" ]; then need="$need NOTORYX-Forge_${ver}_universal.dmg NOTORYX-Forge_${ver}_universal.app.zip"; fi
+            for x in x64-setup.exe amd64.deb amd64.AppImage arm64.deb; do need="$need NOTORYX-Forge_${ver}_$x"; done
           fi
           missing=0
           for f in $need; do [ -s "rel/$f" ] || { echo "::error::$f is missing"; missing=1; }; done
@@ -316,6 +315,7 @@ jobs:
       - name: Publish the prerelease
         env:
           GH_TOKEN: ${{ github.token }}
+          DRAFT: ${{ inputs.mac_runner == 'none' && '--draft' || '' }}
         shell: bash
         run: |
           # Building a tag again replaces the files on its release.
@@ -323,5 +323,5 @@ jobs:
             gh release upload "$TAG" rel/* -R "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$TAG" rel/* -R "$GITHUB_REPOSITORY" \
-              --prerelease --title "NOTORYX Forge ${TAG#v}" --notes-file dl/release-notes/notes.md
+              $DRAFT --prerelease --title "NOTORYX Forge ${TAG#v}" --notes-file dl/release-notes/notes.md
           fi
