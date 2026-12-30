@@ -9,6 +9,7 @@ Downloads for NOTORYX Forge, a desktop app for programming and flashing Meshtast
 - **Every change checked twice:** Forge reads every setting from the radio and saves a snapshot. Changed fields are highlighted with their old values, and nothing is written until you've reviewed a list of exactly what will change. Afterwards Forge reads the radio back and tells you whether it kept the new settings.
 - **Nothing gets lost:** hidden values such as the Wi-Fi password and the radio's private key go back untouched, and settings newer than Forge knows about survive the round trip.
 - **Meshtastic and MeshCore:** every Meshtastic setting and channel; MeshCore companion, repeater and room-server settings, channels and keys.
+- **Commands for custom firmware:** type any command to a MeshCore radio and see its answer, including commands only a custom firmware has. Forge asks before ones it knows are risky.
 - **Team kits:** set up Tech1, Tech2 and so on with shared channels, new keys and the same radio settings in one go, each radio written and checked in turn. Each radio keeps its own device keys.
 - **Firmware ready offline:** one firmware pack holds the official Meshtastic Beta and MeshCore release firmware for every supported board, with a checksum for every file. Forge downloads it on first start, or you import it from a USB stick.
 - **ESP32 flashing built in:** Update (keeps settings) or Full install over USB, with checksum, chip and flash-size checks before anything is written.
@@ -29,9 +30,9 @@ From the built-in demo radio with example data.
 
 ## Latest
 
-**[0.1.0 test.14](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.14)** (test build): NOTORYX FHSS as a third firmware choice (experimental, its pack is separate), a warning before custom firmware is replaced, MeshCore radios recognized sooner, and help with the BOOT and RESET buttons on ESP32 boards. The custom firmware and MeshCore recognition changes haven't been tried on a real radio yet.
+**[0.1.0 test.15](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.15)** (test build): a Commands page that sends any command to a MeshCore radio, including ones only a custom firmware has, with a warning before ones Forge knows are risky. Error messages can no longer show a new admin password. The Commands page has been tried on one real radio over USB, with commands that only read information.
 
-Earlier: [0.1.0 test.13](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.13) (frequency hopping settings for MeshCore radios whose firmware supports it), [0.1.0 test.12](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.12) (offline web flasher for ESP32 boards, region reminder, help when a radio isn't found, downloads and firmware updates from GitHub), [0.1.0 test.11](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.11) (MeshCore repeaters and room servers programmed over the mesh), 0.1.0 test.10 (MeshCore 1.19.0 firmware, more boards), 0.1.0 test.7 (one-click firmware updates, restore from snapshots), 0.1.0 test.6 (MeshCore Bluetooth), 0.1.0 test.5 (Meshtastic Bluetooth), 0.1.0 test.4 (BLACKOUT look and icon), 0.1.0 test.3 (MeshCore programming, experimental Bluetooth).
+Earlier: [0.1.0 test.14](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.14) (NOTORYX FHSS as a third firmware choice, custom firmware left alone, MeshCore radios recognized sooner), [0.1.0 test.13](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.13) (frequency hopping settings for MeshCore radios whose firmware supports it), [0.1.0 test.12](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.12) (offline web flasher for ESP32 boards, region reminder, help when a radio isn't found, downloads and firmware updates from GitHub), [0.1.0 test.11](https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/tag/v0.1.0-test.11) (MeshCore repeaters and room servers programmed over the mesh), 0.1.0 test.10 (MeshCore 1.19.0 firmware, more boards), 0.1.0 test.7 (one-click firmware updates, restore from snapshots), 0.1.0 test.6 (MeshCore Bluetooth), 0.1.0 test.5 (Meshtastic Bluetooth), 0.1.0 test.4 (BLACKOUT look and icon), 0.1.0 test.3 (MeshCore programming, experimental Bluetooth).
 
 ## Which file
 
@@ -65,12 +66,13 @@ Early test builds. What has been checked on real hardware:
 - **Meshtastic (firmware 2.7.26):** reading every setting, writing a change in one transaction, the radio restarting, and the read-back matching with nothing else changed. A team kit write (7 of 7 changes read back) and a full restore afterwards.
 - **Heltec V3 (ESP32-S3):** Full install and Update of Meshtastic 2.7.26 from the app, and firmware for a bigger board refused with nothing written.
 - **Heltec V3 with MeshCore companion 1.18.0:** reading every setting and channel, writing and reading back (also after the restart), a MeshCore team kit, and restoring the original settings exactly.
+- **Commands page on a RAK 4631 (MeshCore companion, custom firmware):** commands that only read information, over USB.
 - **Meshtastic over Wi-Fi (TCP):** reading, writing a change and restoring it, read back after each restart.
 - **Meshtastic over Bluetooth on a Mac:** pairing from scratch with the PIN, reading, writing a change and restoring it, read back after each restart.
 - **MeshCore over Bluetooth on a Mac (Heltec V3, companion 1.18.0):** pairing from scratch with the PIN, reading every setting and channel, writing a change and changing it back, each read back.
 - **Installers:** each one installed and opened on clean GitHub-hosted machines: Windows Server 2022 and 2025, macOS 15, Ubuntu 22.04 and 24.04, Debian 12, the AppImage, and Debian 12 and 13 on arm64 (the bases of Raspberry Pi OS).
 
-Not yet checked: Bluetooth on Windows and Linux, MeshCore repeater and room-server firmware on a radio, UF2 flashing from the app, other ESP32 chips, and the installers on real desktop PCs and a real Raspberry Pi.
+Not yet checked: commands that change something, Bluetooth on Windows and Linux, MeshCore repeater and room-server firmware on a radio, UF2 flashing from the app, other ESP32 chips, and the installers on real desktop PCs and a real Raspberry Pi.
 
 ## Problems or ideas
 
