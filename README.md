@@ -80,3 +80,25 @@ Open an issue on this repo.
 
 ---
 🛠️ AI-assisted: built with Anthropic's Claude, directed and reviewed by a human maintainer. Checked by automated tests and CI; review before relying on it.
+
+<!-- disclaimer:start -->
+## Disclaimer
+
+### Radio use and FCC rules
+
+NOTORYX Forge is software that controls a radio. It doesn't certify a transmitter, grant a license or decide whether a setting is legal. You are responsible for what your radio transmits. Before you transmit, check your exact radio, antenna, firmware, settings and region against the manufacturer's instructions and the rules that apply to you. Forge can change a radio's frequency, power and firmware. A suggested setting, a region or a team kit in Forge is not proof of compliance, and a device's equipment authorization may not cover it with different firmware.
+
+- **United States, license-free use (FCC Part 15):** check the equipment authorization for your device and follow its conditions on antenna, power, installation and RF exposure. Being inside 902–928 MHz doesn't make every radio, antenna, power level, bandwidth or operating mode legal. Part 15 devices must not cause harmful interference and must accept any they receive. If the FCC tells you to stop because of harmful interference, stop until it is fixed.
+- **Amateur radio (FCC Part 97):** if you operate under amateur rules instead, you need the right license and must follow the rules on bands, station identification and permitted traffic. Messages encoded to obscure their meaning are restricted, so don't assume that mesh encryption is allowed on amateur bands.
+- **Outside the United States:** follow your own regulator. Frequencies, power, antenna limits, permitted modes and duty-cycle limits differ, so don't copy settings from another country without checking.
+- **Frequency hopping:** turning hopping on, or passing a rule check in the software, doesn't make a radio compliant. The checks are estimates, not a certification.
+
+Official references: [FCC equipment authorization search](https://apps.fcc.gov/oetcf/eas/reports/GenericSearch.cfm), [47 CFR § 15.5 (Part 15 conditions)](https://www.ecfr.gov/current/title-47/section-15.5), [§ 15.203 (antennas)](https://www.ecfr.gov/current/title-47/section-15.203), [§ 15.247 (spread-spectrum and digitally modulated devices)](https://www.ecfr.gov/current/title-47/section-15.247) and [§ 97.113 (prohibited amateur transmissions)](https://www.ecfr.gov/current/title-47/section-97.113). This is general information, not legal advice or a ruling on your equipment.
+
+### Privacy and limits
+
+- **Flashing can go wrong.** Writing firmware or settings can erase a radio, replace its keys or leave it unable to start. Back up first, use the right file for your exact board, and attach the antenna before you power it on.
+- **Protect keys and kits.** Snapshots, backups and team kits can hold private keys, channel keys and Wi-Fi passwords. Keep them private and never attach one to an issue. Backing up or restoring over Wi-Fi sends the private key unencrypted, so use USB when you can.
+- **Testing is limited.** These are early test builds. Backing up, installing and restoring in one go, and restoring a radio's identity, have only been tested against simulated radios.
+- **Not for emergencies or life safety.** Delivery and range are never guaranteed. Carry another way to call for help, such as a phone, a satellite messenger or a locator beacon.
+<!-- disclaimer:end -->
