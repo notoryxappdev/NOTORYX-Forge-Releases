@@ -1,11 +1,11 @@
 {
  "format": 1,
- "pack_id": "meshtastic-2.7.26.54e0d8d-meshcore-1.19.0",
- "created": "2026-12-03T16:40:25+00:00",
+ "pack_id": "meshtastic-2.8.4.f14ced3-meshcore-1.19.0",
+ "created": "2027-01-02T08:09:34+00:00",
  "systems": [
   {
    "system": "meshtastic",
-   "version": "2.7.26.54e0d8d",
+   "version": "2.8.4.f14ced3",
    "channel": "beta"
   },
   {
@@ -14,7 +14,7 @@
    "channel": "release"
   }
  ],
- "url": "https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/download/firmware-meshtastic-2.7.26.54e0d8d-meshcore-1.19.0/NOTORYX-Forge-firmware-pack.zip",
- "size": 616084448,
- "sha256": "30fd1f52213a78b32337a52f48a711961345890f7041c25dc1d52ee03cbf56e4"
+ "url": "https://github.com/notoryxappdev/NOTORYX-Forge-Releases/releases/download/firmware-meshtastic-2.8.4.f14ced3-meshcore-1.19.0/NOTORYX-Forge-firmware-pack.zip",
+ "size": 713513353,
+ "sha256": "4d39e209bd4e7abb165ab353f53152c82248c473a43a94476223c41eb51c9711"
 }
